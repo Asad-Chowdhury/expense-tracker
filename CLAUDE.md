@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Starter project for a Claude Code course (see README.md). It's a single-page expense/finance tracker built with React + Vite. The app **intentionally** ships with a bug, poor UI, and messy code — these are meant to be fixed incrementally as course exercises, so don't "clean up" or "fix" things unless specifically asked to.
+Starter project for a Claude Code course (see README.md). It's a single-page expense/finance tracker built with React + Vite. The starter **intentionally** shipped with a bug, poor UI, and messy code, meant to be fixed incrementally as course exercises — don't "clean up" or "fix" things beyond what's asked. Some of this has already been addressed during the course (see Architecture below): the totals bug is fixed and the UI is split into components.
 
 ## Commands
 
@@ -20,12 +20,15 @@ There is no test framework configured in this project.
 
 ## Architecture
 
-This is a minimal Vite scaffold, not a multi-module app — nearly all application logic lives in one file:
+Small component tree, no routing and no external state management — everything is plain React `useState`:
 
-- `src/main.jsx` — React entry point, mounts `<App />` into `#root`.
-- `src/App.jsx` — the entire application: state, derived totals, form handling, and filtering/rendering of the transaction table. There are no sub-components, no routing, and no external state management.
+- `src/main.jsx` — entry point, mounts `<App />` into `#root`.
+- `src/App.jsx` — owns the source-of-truth `transactions` state (seeded with hardcoded sample data) and the shared `categories` list. Renders `Summary`, `TransactionForm`, and `TransactionList`, passing data/callbacks down as props.
+- `src/Summary.jsx` — takes `transactions` as a prop and derives `totalIncome`/`totalExpenses`/`balance` itself; renders the summary cards.
+- `src/TransactionForm.jsx` — owns its own form field state (`description`, `amount`, `type`, `category`). On submit calls the `onAddTransaction` prop with the new transaction's fields (not including `id`/`date`).
+- `src/TransactionList.jsx` — owns its own filter state (`filterType`, `filterCategory`) and renders the filtered transaction table.
 - `src/App.css` / `src/index.css` — styling.
 
-State is all local (`useState`) and in-memory only — no backend, no persistence layer, and no localStorage. `transactions` is seeded with hardcoded sample data in `App.jsx` and reset on every page reload. New transactions are appended via `handleSubmit`, with `id` generated from `Date.now()`.
+State is in-memory only — no backend, no persistence layer, no localStorage; `transactions` resets on every page reload. `App.jsx`'s `handleAddTransaction` generates `id` (`Date.now()`) and `date` and appends to `transactions`, which flows back down to `Summary` and `TransactionList`.
 
-Note that transaction `amount` values are stored and read as strings (from `<input type="number">`'s `.value` and hardcoded seed data), not converted to numbers — relevant if working on totals/calculations.
+Transaction `amount` is stored and handled as a `number` throughout (seed data and `TransactionForm`'s submit both convert to `Number`) — this was originally a string-typed bug (amounts summed via string concatenation) that has been fixed.
